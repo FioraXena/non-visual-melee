@@ -6336,9 +6336,9 @@ void Toy_Scene_OnFrame(void)
 {
     TyModeState* state = (TyModeState*) Toy_804A284C;
 
+    /* The state the last frame left, before this frame can leave. */
+    pc_a11y_trophy_gallery_frame();
     if (state->x4 != 0) {
-        /* The state the last frame left, before this frame can leave. */
-        pc_a11y_trophy_gallery_frame();
         _Toy_80311F5C();
         gm_801A4B60();
     }
