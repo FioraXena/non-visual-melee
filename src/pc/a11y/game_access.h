@@ -937,6 +937,24 @@ enum { A11Y_PRIZE_FONT = 2 };
  * composes its text into string 0x4A at run time. */
 const uint8_t* a11y_game_prize_string(int number);
 
+/* The trophies the player owns (the save's count). */
+int a11y_game_trophy_count(void);
+
+/* The Trophy Gallery's state: whether its trophy list is up, and the trophy
+ * number in front (the figure view) or highlighted (the list), or -1. Only
+ * during the Gallery. */
+typedef struct A11yTrophyView {
+    bool list_open;
+    int trophy;
+} A11yTrophyView;
+void a11y_game_trophy_view(A11yTrophyView* out);
+
+/* A trophy's string as the Gallery's info panel draws it (_Toy_803084A0 in
+ * toy.c): kind 0 its name (SdToy), 1 its text, 2 the game it first appeared
+ * in, 3 that game's system and date (SdToyExp). NULL while the Gallery's
+ * tables are not in their font slots, as in the Collection. */
+const uint8_t* a11y_game_trophy_string(int kind, int trophy);
+
 /* The New challenger screen's challenger and whom it challenges, from the
  * challenger data the mode filled before the screen (gm_InitChallengerData,
  * gm_1736.c), which the screen itself reads (gm_ModeState_Approach_OnEnter). */

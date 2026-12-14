@@ -983,6 +983,12 @@ void _tyList_8031457C(void)
     }
 }
 
+s32 tyList_A11ySelected(void)
+{
+    TyListState* state = &_tyList_804A2AC0;
+    return state->gobj != NULL ? state->selectedIdx : -1;
+}
+
 void tyList_803147C4(void)
 {
     TyListState* state;

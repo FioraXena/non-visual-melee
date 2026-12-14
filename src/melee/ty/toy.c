@@ -12,6 +12,7 @@
 
 #include "tylist.h"
 #include "types.h"
+#include "pc/a11y/a11y_hooks.h"
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
 #include <dolphin/os.h>
@@ -6336,6 +6337,8 @@ void Toy_Scene_OnFrame(void)
     TyModeState* state = (TyModeState*) Toy_804A284C;
 
     if (state->x4 != 0) {
+        /* The state the last frame left, before this frame can leave. */
+        pc_a11y_trophy_gallery_frame();
         _Toy_80311F5C();
         gm_801A4B60();
     }

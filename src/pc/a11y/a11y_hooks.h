@@ -96,6 +96,12 @@ void pc_a11y_memcard_frame(int hovered_choice);
  * picks the string to read (a trophy's is composed elsewhere). */
 void pc_a11y_unlock_notice(int unlock, int text_id);
 
+/* Once a frame of the Trophy Gallery (Toy_Scene_OnFrame in
+ * src/melee/ty/toy.c), before the frame's work: the trophy the last frame
+ * left in front, in the figure view or the trophy list, is read from the
+ * game. */
+void pc_a11y_trophy_gallery_frame(void);
+
 /* Once a frame of the main menu tree's scene (mnMain_Scene_OnFrame in
  * src/melee/mn/mnmain.c). Menu speech compares the tree's state with the last
  * frame here (docs/adr/0003-main-menu-tree-is-polled.md). */

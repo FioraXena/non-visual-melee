@@ -261,10 +261,42 @@ def test_multiman_edit():
     check(make_save.panel_time(100 * 60 * 60 * 60) == "99:59:59 99", "100 hours not capped")
 
 
+def test_trophies_edit():
+    save = bytearray(save_payload(0x7FF, 0, 0))
+    # One trophy owned already, Lakitu (163), as a new save after a 1-P run
+    # has it, with the other mark set.
+    struct.pack_into("<h", save, make_save.TROPHIES_OWNED, 1)
+    struct.pack_into("<H", save, make_save.TROPHY_FLAGS + 2 * 163, 0xC001)
+    struct.pack_into("<H", save, make_save.TROPHY_FLAGS + 2 * 104, 0x4000)
+    numbers = make_save.trophy_numbers("mario, 163,104")
+    check(numbers == [0, 163, 104], f"trophies read as {numbers}")
+    make_save.trophies_edit(numbers)(save)
+    owned, = struct.unpack_from("<h", save, make_save.TROPHIES_OWNED)
+    check(owned == 3, f"{owned} trophies owned, not 3")
+    words = [struct.unpack_from("<H", save, make_save.TROPHY_FLAGS + 2 * n)[0] for n in (0, 163, 104)]
+    check(words == [0x8001, 0xC001, 0xC001], f"the trophies' words {[hex(w) for w in words]}")
+    check(save[0x100] == 0x5A, "the save around the trophies changed")
+    text = make_save.describe_trophies(save)
+    check(text == "trophies: 3 owned; numbers 0 (new), 104 (new), 163 (new)", f"described as {text!r}")
+    # The edit on a whole file: both copies, and their checksums hold.
+    data = gci([block(make_save.SAVE_BLOCK_ID, save_payload(0, 0, 0))] * 2)
+    data, copies = make_save.edit_save(data, make_save.trophies_edit([0]))
+    check(copies == 2, f"{copies} copies edited, not 2")
+    for _, plain in make_save.save_copies(data):
+        check(make_save.describe_trophies(plain[make_save.PAYLOAD:]) == "trophies: 1 owned; numbers 0 (new)",
+              "a copy without Mario")
+    for bad in ("293", "-1", "luigi", ""):
+        try:
+            make_save.trophy_numbers(bad)
+            check(False, f"{bad!r} taken as a trophy")
+        except ValueError:
+            pass
+
+
 def main():
     for test in (test_cipher, test_checksum_neighbours, test_challenger_edit, test_mewtwo_and_names,
                  test_refusals, test_name_tag_bytes, test_names_edit, test_names_refusals, test_events_edit,
-                 test_multiman_edit):
+                 test_multiman_edit, test_trophies_edit):
         test()
     for failure in failures:
         print(f"test_make_save: {failure}")

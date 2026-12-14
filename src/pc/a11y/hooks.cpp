@@ -33,6 +33,7 @@
 #include "stadium_run_speech.hpp"
 #include "switches.hpp"
 #include "training_speech.hpp"
+#include "trophy_speech.hpp"
 #include "unlock_speech.hpp"
 #include "voice_settings.hpp"
 #include "voices.hpp"
@@ -63,6 +64,7 @@ std::unique_ptr<a11y::TrainingSpeech> s_training;
 std::unique_ptr<a11y::ResultsSpeech> s_results;
 std::unique_ptr<a11y::MemcardSpeech> s_memcard;
 std::unique_ptr<a11y::UnlockSpeech> s_unlock;
+std::unique_ptr<a11y::TrophySpeech> s_trophy;
 /* The accessibility settings and their file, a11y.ini. */
 std::unique_ptr<a11y::AccessibilitySettings> s_settings;
 /* Accessibility, Speech and Steering, and the hierarchy over Cues. */
@@ -244,6 +246,11 @@ void feed_menu_speech(int center_text, bool refused, int language_cursor = -1) {
     s_menu_speech->frame(state);
 }
 
+/* A trophy string for the trophy reader, by the game's string kind. */
+const std::uint8_t* trophy_string(a11y::TrophyString kind, int trophy) {
+    return a11y_game_trophy_string(static_cast<int>(kind), trophy);
+}
+
 /* What a scene's arrival says, for pc_a11y_scene_entered. */
 void announce_scene(int previous_scene, int css_exit, int scene_kind) {
     if (!game_hook_may_speak()) {
@@ -277,6 +284,14 @@ void announce_scene(int previous_scene, int css_exit, int scene_kind) {
         A11yChallenger challenger;
         a11y_game_challenger(&challenger);
         s_unlock->challenger(challenger);
+        return;
+    }
+    if (scene_kind == static_cast<int>(a11y::SceneKind::GS_TOY_GALLERY) ||
+        scene_kind == static_cast<int>(a11y::SceneKind::GS_TOY_COLLECTION))
+    {
+        /* The trophy screens add the count owned to the scene's line. */
+        s_trophy->entered(
+            a11y::scene_announcement(scene_kind).value_or(""), a11y_game_trophy_count());
         return;
     }
     s_scene_speech->entered(scene_kind);
@@ -314,6 +329,7 @@ extern "C" void pc_a11y_init(void) {
     s_memcard =
         std::make_unique<a11y::MemcardSpeech>(*s_speech, game_text, a11y_game_memcard_string);
     s_unlock = std::make_unique<a11y::UnlockSpeech>(*s_speech, game_text, a11y_game_prize_string);
+    s_trophy = std::make_unique<a11y::TrophySpeech>(*s_speech, game_text, trophy_string);
     s_match_announcer = std::make_unique<a11y::MatchAnnouncer>(*s_speech);
     s_appearances = std::make_unique<a11y::AppearanceAnnouncement>(*s_speech);
     s_home_run = std::make_unique<a11y::HomeRunSpeech>(*s_speech);
@@ -400,6 +416,7 @@ extern "C" void pc_a11y_shutdown(void) {
     s_results.reset();
     s_memcard.reset();
     s_unlock.reset();
+    s_trophy.reset();
     s_training.reset();
     s_lobby.reset();
     s_direct.reset();
@@ -561,6 +578,15 @@ extern "C" void pc_a11y_unlock_notice(int unlock, int text_id) {
         return;
     }
     s_unlock->notice(unlock, text_id);
+}
+
+extern "C" void pc_a11y_trophy_gallery_frame(void) {
+    if (!game_hook_may_speak()) {
+        return;
+    }
+    A11yTrophyView view;
+    a11y_game_trophy_view(&view);
+    s_trophy->gallery_frame(a11y::TrophyView{view.list_open, view.trophy});
 }
 
 extern "C" void pc_a11y_master_volume(float volume) {

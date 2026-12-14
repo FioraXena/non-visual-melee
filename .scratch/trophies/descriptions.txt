@@ -1,0 +1,7 @@
+# Trophy descriptions: what each trophy looks like (draft for Non-Visual Melee, issue 03).
+# One trophy per block: the game's trophy number (0 to 292), the name, then the description.
+# Written by Claude Code from Gallery screenshots; correct anything freely.
+# Every trophy stands on a round gold base, so that is not repeated.
+
+0 Mario
+Mario in a fighting stance, facing you: his right fist raised beside his face, his left fist low at his hip. Red cap with a white M badge, red shirt, blue overalls with yellow buttons, white gloves, brown shoes and a thick dark moustache.

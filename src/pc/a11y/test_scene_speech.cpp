@@ -60,7 +60,7 @@ std::size_t count_logged(const std::string& line) {
     return static_cast<std::size_t>(std::count(s_lines.begin(), s_lines.end(), line));
 }
 
-constexpr const char* kGallery = "Trophy gallery. No speech yet.";
+constexpr const char* kGallery = "Trophy gallery.";
 
 void named_scene_interrupts() {
     Fixture f;

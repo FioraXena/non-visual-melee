@@ -15,9 +15,9 @@ struct SceneWords {
  * the play test to judge. */
 constexpr SceneWords kScenes[] = {
     /* Scenes to operate. */
-    {SceneKind::GS_TOY_GALLERY, "Trophy gallery. No speech yet."},
+    {SceneKind::GS_TOY_GALLERY, "Trophy gallery."},
     {SceneKind::GS_TOY_LOTTERY, "Trophy lottery. No speech yet."},
-    {SceneKind::GS_TOY_COLLECTION, "Trophy collection. No speech yet."},
+    {SceneKind::GS_TOY_COLLECTION, "Trophy collection."},
     {SceneKind::GS_TOU_SETUP, "Tournament setup. No speech yet."},
     {SceneKind::GS_TOU_BRACKET, "Tournament bracket. No speech yet."},
     {SceneKind::GS_TOU_ALT, "Tournament bracket. No speech yet."},

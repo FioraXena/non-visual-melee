@@ -55,6 +55,10 @@
 #include <melee/pl/forward.h>
 #include <melee/pl/plbonuslib.h>
 #include <melee/pl/player.h>
+#include <melee/ty/forward.h>
+#include <melee/ty/toy.h>
+#include <melee/ty/tylist.h>
+#include <melee/ty/types.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1302,6 +1306,56 @@ const uint8_t* a11y_game_memcard_string(int number) {
         return NULL;
     }
     return a11y_game_string(A11Y_MEMCARD_FONT, pc_region_sis_index(symbol, number));
+}
+
+int a11y_game_trophy_count(void) {
+    return *gmMainLib_GetTrophyCount();
+}
+
+void a11y_game_trophy_view(A11yTrophyView* out) {
+    out->list_open = false;
+    out->trophy = -1;
+    /* Both index the owned trophies in the Gallery's order. */
+    int place = tyList_A11ySelected();
+    if (place >= 0) {
+        out->list_open = true;
+    } else if (Toy_sbss_804D6EE0 != NULL) {
+        place = Toy_sbss_804D6EE0->selectedIdx;
+    }
+    if (Toy_sbss_804D6EDC == NULL || place < 0 || place >= TY_TROPHY_COUNT) {
+        return;
+    }
+    int trophy = Toy_sbss_804D6EDC[place];
+    if (trophy >= 0 && trophy < TY_TROPHY_COUNT) {
+        out->trophy = trophy;
+    }
+}
+
+const uint8_t* a11y_game_trophy_string(int kind, int trophy) {
+    /* The font slot and Toy_803063D4's arguments _Toy_803084A0 uses for
+     * each of the info panel's strings. */
+    static const struct {
+        int font;
+        const char* symbols[2]; /* English, Japanese */
+        s32 base;
+        s32 swapped_base;
+    } kStrings[] = {
+        {0, {"SIS_ToyData_E", "SIS_ToyData"}, 2, 0x128},
+        {3, {"SIS_ToyDataExp_E", "SIS_ToyDataExp"}, 2, 0x374},
+        {3, {"SIS_ToyDataExp_E", "SIS_ToyDataExp"}, 0x128, 0x37A},
+        {3, {"SIS_ToyDataExp_E", "SIS_ToyDataExp"}, 0x24E, 0x380},
+    };
+    if (kind < 0 || kind >= (int)ARRAY_SIZE(kStrings) || trophy < 0 || trophy >= TY_TROPHY_COUNT) {
+        return NULL;
+    }
+    const char* symbol = a11y_game_font_symbol(kStrings[kind].font);
+    if (symbol == NULL || (strcmp(symbol, kStrings[kind].symbols[0]) != 0 &&
+                              strcmp(symbol, kStrings[kind].symbols[1]) != 0))
+    {
+        return NULL;
+    }
+    s32 number = Toy_803063D4(trophy, kStrings[kind].base, kStrings[kind].swapped_base);
+    return a11y_game_string(kStrings[kind].font, pc_region_sis_index(symbol, number));
 }
 
 const uint8_t* a11y_game_prize_string(int number) {

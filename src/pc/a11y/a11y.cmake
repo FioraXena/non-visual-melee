@@ -154,6 +154,7 @@ target_sources(melee PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/results_names.cpp
         ${CMAKE_CURRENT_LIST_DIR}/memcard_speech.cpp
         ${CMAKE_CURRENT_LIST_DIR}/unlock_speech.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/trophy_speech.cpp
         ${CMAKE_CURRENT_LIST_DIR}/css_speech.cpp
         ${CMAKE_CURRENT_LIST_DIR}/css_names.cpp
         ${CMAKE_CURRENT_LIST_DIR}/css_targets.cpp
@@ -639,6 +640,19 @@ if (TARGET unit_tests)
     add_test(NAME memcard_speech COMMAND memcard_speech_test)
     set_tests_properties(memcard_speech PROPERTIES LABELS melee)
     add_dependencies(unit_tests memcard_speech_test)
+
+    # Trophy Gallery and Collection speech against the hooks' calls and
+    # hand-written trophy strings; a fake bridge and its own pc_log_line.
+    add_executable(trophy_speech_test EXCLUDE_FROM_ALL
+            ${CMAKE_CURRENT_LIST_DIR}/test_trophy_speech.cpp
+            ${CMAKE_CURRENT_LIST_DIR}/trophy_speech.cpp
+            ${CMAKE_CURRENT_LIST_DIR}/game_text.cpp
+            ${CMAKE_CURRENT_LIST_DIR}/speech.cpp)
+    target_include_directories(trophy_speech_test PRIVATE ${PROJECT_SOURCE_DIR}/src ${CMAKE_CURRENT_LIST_DIR})
+    target_compile_options(trophy_speech_test PRIVATE -UNDEBUG)
+    add_test(NAME trophy_speech COMMAND trophy_speech_test)
+    set_tests_properties(trophy_speech PROPERTIES LABELS melee)
+    add_dependencies(unit_tests trophy_speech_test)
 
     # Unlock notice speech against the hook's calls and a hand-written prize
     # table, and the New challenger line against hand-written challengers; a

@@ -13,6 +13,8 @@ drive.py --card loads, or starts the maintainer's own game on it.
   python tools/a11y/make_save.py events --play [--dry-run]
   python tools/a11y/make_save.py multiman [--out GCI]
   python tools/a11y/make_save.py multiman --play [--dry-run]
+  python tools/a11y/make_save.py trophies TROPHY[,TROPHY...] [--out GCI]
+  python tools/a11y/make_save.py trophies TROPHY[,TROPHY...] --play [--dry-run]
   python tools/a11y/make_save.py show GCI
 
 Edits:
@@ -50,6 +52,12 @@ Edits:
                     09:21 25; 100-Man 03:NN 45 with NN the place (Fox
                     03:02 45), totalling 1:20:11 25, which the panel draws
                     with its hours.
+  trophies TROPHY   The trophies named got, as the game gets one: a copy
+                    and the new mark, and one more in the trophy count; a
+                    trophy already owned is left as it is. TROPHY is the
+                    game's trophy number, 0 to 292 (the Gallery's name is
+                    SdToy string number + 3), or a name in TROPHY_NAMES
+                    (mario, 0), comma-separated.
 
 show prints what the edits touch in a save, each copy of it.
 
@@ -505,6 +513,56 @@ def multiman_edit(save):
         struct.pack_into("<i", save, base + HUNDRED_MAN_RECORD, hundred)
 
 
+# The trophies (src/melee/gm/types.h GmSaveData, ty/toy.c): the count of
+# trophies owned (gmMainLib_GetTrophyCount), and a word per trophy by its
+# number (gmMainLib_GetTrophyFlags): its low byte the copies owned, bit 15 the
+# new mark Toy_SetUnlockState sets with the first copy; bit 14 is another
+# mark, left as it is.
+TROPHY_COUNT = 293  # TY_TROPHY_COUNT
+TROPHIES_OWNED = 0x468  # s16
+TROPHY_FLAGS = 0x46C  # u16 per trophy
+TROPHY_COPIES = 0xFF
+TROPHY_NEW = 0x8000
+# Names a trophy can be given by; any trophy can be given by its number.
+TROPHY_NAMES = {"mario": 0}
+
+
+def trophy_numbers(text):
+    """The trophies text names, comma-separated, as numbers; ValueError for
+    one that is neither a number from 0 to 292 nor in TROPHY_NAMES."""
+    numbers = []
+    for part in text.split(","):
+        part = part.strip()
+        number = int(part) if part.isdigit() else TROPHY_NAMES.get(_key(part), -1)
+        if not 0 <= number < TROPHY_COUNT:
+            raise ValueError(f"{part!r} is no trophy: a number from 0 to {TROPHY_COUNT - 1} "
+                             f"or one of {', '.join(TROPHY_NAMES)}")
+        numbers.append(number)
+    return numbers
+
+
+def trophies_edit(numbers):
+    """The edit that gives each trophy in numbers one copy and the new mark,
+    counting it, unless it is owned already."""
+    def edit(save):
+        for number in numbers:
+            at = TROPHY_FLAGS + 2 * number
+            flags, = struct.unpack_from("<H", save, at)
+            if flags & TROPHY_COPIES:
+                continue
+            struct.pack_into("<H", save, at, flags | TROPHY_NEW | 1)
+            owned, = struct.unpack_from("<h", save, TROPHIES_OWNED)
+            struct.pack_into("<h", save, TROPHIES_OWNED, owned + 1)
+    return edit
+
+
+def describe_trophies(save):
+    owned, = struct.unpack_from("<h", save, TROPHIES_OWNED)
+    flags = struct.unpack_from(f"<{TROPHY_COUNT}H", save, TROPHY_FLAGS)
+    got = [f"{n}{' (new)' if f & TROPHY_NEW else ''}" for n, f in enumerate(flags) if f & TROPHY_COPIES]
+    return f"trophies: {owned} owned; numbers {', '.join(got) or 'none'}"
+
+
 def describe_multiman(save):
     rows = []
     for name, bit, offset in (("10-Man", TEN_MAN_CLEARED, TEN_MAN_RECORD),
@@ -590,6 +648,7 @@ def show(path):
         print(f"sector {sector}: {describe(save)}")
         print("  " + describe_events(save).replace("\n", "\n  "))
         print("  " + describe_multiman(save))
+        print("  " + describe_trophies(save))
     print(describe_names(data))
 
 
@@ -664,8 +723,11 @@ def main():
     events.add_argument("--uncleared", default="2", metavar="LV[,LV...]",
                         help="the events left uncleared, by Lv. number (default 2)")
     multiman = sub.add_parser("multiman", help="10-Man and 100-Man cleared with every character")
+    trophies = sub.add_parser("trophies", help="the trophies named got (a copy each, new)")
+    trophies.add_argument("which", metavar="TROPHY[,TROPHY...]",
+                          help="trophy numbers, 0 to 292, or names (mario)")
     # The options every edit takes.
-    for p in (chal, names, events, multiman):
+    for p in (chal, names, events, multiman, trophies):
         p.add_argument("--out", help="the edited save (default build/drive/<edit>.gci)")
         p.add_argument("--fresh", help="the save to edit (default the fresh save, made if missing)")
         p.add_argument("--cache-slot", default="1",
@@ -689,6 +751,8 @@ def main():
             name = challenger_name(args.name)
         elif args.what == "events":
             uncleared = event_levels(args.uncleared)
+        elif args.what == "trophies":
+            numbers = trophy_numbers(args.which)
     except ValueError as e:
         ap.error(str(e))
     fresh = args.fresh or make_fresh_save(args.cache_slot)
@@ -699,6 +763,8 @@ def main():
             data, copies = edit_save(read(fresh), events_edit(uncleared))
         elif args.what == "multiman":
             data, copies = edit_save(read(fresh), multiman_edit)
+        elif args.what == "trophies":
+            data, copies = edit_save(read(fresh), trophies_edit(numbers))
         else:
             data, copies = edit_names(read(fresh))
     except (OSError, ValueError) as e:
@@ -713,6 +779,9 @@ def main():
     elif args.what == "multiman":
         copy = next(save_copies(data))[1]
         print(f"{describe_multiman(copy[PAYLOAD:PAYLOAD + SAVE_SIZE])} ({copies} copies edited)")
+    elif args.what == "trophies":
+        copy = next(save_copies(data))[1]
+        print(f"{describe_trophies(copy[PAYLOAD:PAYLOAD + SAVE_SIZE])} ({copies} copies edited)")
     else:
         print(f"{describe_names(data)} ({copies} blocks edited)")
     if args.play:
